@@ -1,4 +1,4 @@
-﻿# Copy only the versioned runtime manifest from a 1.2.0 installation.
+﻿# Copy only the versioned runtime manifest from a 1.2.1 installation.
 # Never import settings, user dictionaries or generated executables.
 [CmdletBinding()]
 param(
@@ -12,7 +12,7 @@ if(!$From){
     if(Test-Path -LiteralPath $key){$From=Get-ItemPropertyValue -LiteralPath $key -Name InstallLocation}
 }
 if(!$From -or !(Test-Path -LiteralPath $From -PathType Container)){
-    throw 'Install SnapTranslate 1.2.0, or specify -From with an extracted installation path.'
+    throw 'Install SnapTranslate 1.2.1, or specify -From with an extracted installation path.'
 }
 $From=(Resolve-Path -LiteralPath $From).Path
 $files=foreach($row in (Get-Content -LiteralPath "$PSScriptRoot\runtime.sha256" -Encoding UTF8)){

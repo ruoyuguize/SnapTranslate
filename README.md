@@ -10,10 +10,16 @@
 
 | 版本 | 安装包 | 断网时可用 |
 | --- | --- | --- |
-| [完整版](https://github.com/ruoyuguize/SnapTranslate/releases/download/v1.2.0/SnapTranslate-Setup.exe) | 159.04 MiB | 中英互译、识别和复制原文 |
-| [轻量版](https://github.com/ruoyuguize/SnapTranslate/releases/download/v1.2.0/SnapTranslate-Setup-Lite.exe) | 8.22 MiB | 识别和复制原文 |
+| [完整版](https://github.com/ruoyuguize/SnapTranslate/releases/download/v1.2.1/SnapTranslate-Setup.exe) | 159.02 MiB | 中英互译、识别和复制原文 |
+| [轻量版](https://github.com/ruoyuguize/SnapTranslate/releases/download/v1.2.1/SnapTranslate-Setup-Lite.exe) | 8.22 MiB | 识别和复制原文 |
 
 安装时可以选择目录、桌面和开始菜单快捷方式、开机自启。更新时运行新版安装包并保留原目录，原来的快捷键和偏好会保留。安装包未签名，可用 [SHA-256 校验值](docs/SHA256SUMS.txt) 核对下载文件。
+
+## 1.2.1 更新
+
+- 长截图先取样判断语言，再识别完整选区。切换引擎或目标语言时复用原文和位置。
+- Google 和火山翻译分批并行处理长文。若服务多返回了空行，程序会忽略空行，减少重复请求。
+- 离线中英互译会保留常见的列表编号，并合并同一次截图中的重复内容。
 
 ## 日常使用
 

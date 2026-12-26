@@ -29,8 +29,8 @@ static class LocalOcr {
     }
     // Snapshot a scaled grayscale crop on the UI thread before any awaits.
     // The recognition process only receives pixels through its private pipe.
-    public static async Task<string> Read(Bitmap screen,Rectangle box,string code,List<Rectangle> areas,CancellationToken token){
-        double zoom=Math.Min(2.4,Math.Min(3200d/Math.Max(box.Width,box.Height),Math.Sqrt(2800000d/box.Width/box.Height)));
+    public static async Task<string> Read(Bitmap screen,Rectangle box,string code,List<Rectangle> areas,CancellationToken token,bool sample=false){
+        double zoom=Math.Min(sample?1.8:2.4,Math.Min(3200d/Math.Max(box.Width,box.Height),Math.Sqrt(2800000d/box.Width/box.Height)));
         int w=Math.Max(1,(int)Math.Round(box.Width*zoom)),h=Math.Max(1,(int)Math.Round(box.Height*zoom));
         const int pad=10;
         int pw=w+pad*2,ph=h+pad*2;
@@ -61,7 +61,7 @@ static class LocalOcr {
         }
         string tsv;
         using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(token)){
-            timeout.CancelAfter(12000);
+            timeout.CancelAfter(sample?1800:12000);
             tsv=await Task.Run(()=>Recognize(gray,pw,ph,Model(code),timeout.Token),timeout.Token);
         }
         token.ThrowIfCancellationRequested();

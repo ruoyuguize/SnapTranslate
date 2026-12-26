@@ -27,10 +27,10 @@ SetCompressorDictSize 16
 !endif
 Name "${Name} · ${Edition}"
 Caption "安装${Name} · ${Edition}"
-BrandingText "SnapTranslate   1.2.0   /   x64"
+BrandingText "SnapTranslate   1.2.1   /   x64"
 InstallDir "$LOCALAPPDATA\Programs\SnapTranslate"
-VIProductVersion "1.2.0.0"
-VIAddVersionKey "FileVersion" "1.2.0"
+VIProductVersion "1.2.1.0"
+VIAddVersionKey "FileVersion" "1.2.1"
 VIAddVersionKey "ProductName" "${Name}"
 VIAddVersionKey "FileDescription" "${Name}安装程序 · ${Edition}"
 VIAddVersionKey "LegalCopyright" "SnapTranslate"
@@ -224,7 +224,7 @@ Section "截图翻译"
     ClearErrors
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     WriteRegStr HKCU "${Key}" "DisplayName" "${Name} (${Edition})"
-    WriteRegStr HKCU "${Key}" "DisplayVersion" "1.2.0"
+    WriteRegStr HKCU "${Key}" "DisplayVersion" "1.2.1"
     WriteRegStr HKCU "${Key}" "DisplayIcon" "$INSTDIR\${Exe}"
     WriteRegStr HKCU "${Key}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegStr HKCU "${Key}" "InstallLocation" "$INSTDIR"

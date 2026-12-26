@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Collections.Generic;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
@@ -8,8 +9,8 @@ using System.Threading.Tasks;
 
 [assembly: System.Reflection.AssemblyTitle("截图翻译")]
 [assembly: System.Reflection.AssemblyProduct("SnapTranslate")]
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
 
 partial class App : Form {
  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -184,7 +185,7 @@ partial class Overlay:Form {
     dimensions.Font=new Font("Segoe UI",U(13),GraphicsUnit.Pixel);
     dimensions.ForeColor=Color.FromArgb(162,172,190);dimensions.TextAlign=ContentAlignment.MiddleRight;
     dimensions.SetBounds(U(310),U(6),U(102),U(32));card.Controls.Add(dimensions);
-    retry=Add("重试",416,6,34,dark,(s,e)=>Run(),Symbol.Refresh,"重新识别并翻译");
+    retry=Add("重试",416,6,34,dark,(s,e)=>{recognizedLines=null;Run();},Symbol.Refresh,"重新识别并翻译");
     Add("关闭",468,6,34,dark,(s,e)=>Close(),Symbol.Close,"关闭  Esc");
     card.Paint+=(s,e)=>{
         using(var pen=new Pen(Color.FromArgb(56,60,70))){
@@ -248,6 +249,11 @@ partial class Overlay:Form {
     if(top+card.Height>work.Bottom-U(6))top=box.Top-card.Height-U(10);
     card.Location=new Point(Math.Max(work.Left+4,Math.Min(work.Right-card.Width-4,x)),Math.Max(work.Top+4,Math.Min(work.Bottom-card.Height-4,top)));
  }
+ // This form owns a single frozen screenshot. Keep the last successful
+ // recognition only until the crop, source language or screenshot changes.
+ Rectangle recognizedBox;
+ string recognizedSource;
+ List<Rectangle> recognizedLines;
  async void Run(){
     if(job!=null)job.Cancel();
     var request=new CancellationTokenSource();
@@ -255,19 +261,24 @@ partial class Overlay:Form {
     ClearLayer();
     var selection=box;
     dimensions.Text=box.Width+" × "+box.Height.ToString();
-    var coords=new System.Collections.Generic.List<Rectangle>();
+    string source=Engine.Source;
+    bool reuse=recognizedLines!=null&&recognizedBox==selection&&recognizedSource==source;
+    var coords=reuse?recognizedLines:new List<Rectangle>();
+    string recognized=reuse?original:null;
+    recognizedLines=null;
     original=translated=src.Text=dst.Text="";
     route=null;
     LanguageLabels();
     copySrc.Enabled=copyDst.Enabled=retry.Enabled=false;
     status.Text="正在本机识别文字…";LayoutCard();
     try{
-      string s=await Engine.Read(screen,Engine.Source,coords,selection,token);
+      string s=recognized??await Engine.Read(screen,source,coords,selection,token);
       if(token.IsCancellationRequested)return;
       original=src.Text=s;
-      route=new TranslationRoute(s,Engine.Source,Engine.Target);
+      route=new TranslationRoute(s,source,Engine.Target);
       LanguageLabels();
       if(original.Length==0){status.Text="未识别到文字，请调整选区或切换语言。";return;}
+      recognizedBox=selection;recognizedSource=source;recognizedLines=coords;
       copySrc.Enabled=true;
       if(route.Source==route.Target){
           status.Text="原文与目标语言相同，请选择其他目标语言。";return;

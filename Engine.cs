@@ -54,11 +54,62 @@ static class Engine {
             return await ReadRegion(source,lang,areas,region,token);
         }finally{ocrSlot.Release();}
     }
+    // Sample a few lines before paying for six recognizers over an entire page.
+    // Skip clipped edge rows when deciding on a script. The full pass, not
+    // the sample, supplies both the text and the positions used for overlay.
+    static async Task<string> ProbePage(Bitmap source,Rectangle rect,List<Rectangle> areas,CancellationToken token){
+        // Windows OCR recognizes both Han and Latin glyphs cheaply. Only
+        // trust this shortcut when the text has strong language evidence.
+        int w=Math.Min(690,rect.Width),h=Math.Min(220,rect.Height);
+        var window=new Rectangle(rect.Left+(rect.Width-w)/6,rect.Top+(rect.Height-h)/2,w,h);
+        if(OcrEngine.IsLanguageSupported(new Language("zh-Hans-CN"))){
+            var quickAreas=new List<Rectangle>();
+            string quick=await ReadRegion(source,"zh",quickAreas,window,token);
+            token.ThrowIfCancellationRequested();
+            string likely=Languages.WindowsHint(quick);
+            if(likely!=null&&OcrEngine.IsLanguageSupported(new Language(likely=="en"?"en-US":"zh-Hans-CN"))){
+                if(likely!="zh"||window!=rect)quick=await ReadRegion(source,likely,quickAreas,rect,token);
+                token.ThrowIfCancellationRequested();
+                if(quickAreas.Count>0 && (likely=="zh"?Chinese(quick):Languages.LooksEnglish(quick))){
+                    if(areas!=null){areas.Clear();areas.AddRange(quickAreas);}
+                    return quick;
+                }
+            }
+        }
+        int width=Math.Min(360,rect.Width),height=Math.Min(86,rect.Height);
+        var strip=new Rectangle(rect.Left+(rect.Width-width)/6,rect.Top+(rect.Height-height)/2,width,height);
+        var sampleAreas=new List<Rectangle>();
+        string raw=await LocalOcr.Read(source,strip,"auto",sampleAreas,token,true);
+        token.ThrowIfCancellationRequested();
+        var rows=raw.Split(new[]{"\r\n"},StringSplitOptions.RemoveEmptyEntries);
+        string sample=String.Join(" ",rows.Where((row,i)=>sampleAreas[i].Top>1&&sampleAreas[i].Bottom<height-1));
+        if(sample.Length<12)return "";
+        string hint=Languages.PageHint(sample);
+        if(hint==null)return "";
+        var positions=new List<Rectangle>();
+        string text;
+        if(hint=="en"||hint=="zh"){
+            text=await ReadRegion(source,hint,positions,rect,token);
+            if(hint=="zh"?!Chinese(text):!Languages.LooksEnglish(text))return "";
+        }else{
+            text=await LocalOcr.Read(source,rect,hint,positions,token);
+        }
+        token.ThrowIfCancellationRequested();
+        if(text.Length<sample.Length*.7 || positions.Count==0)return "";
+        if(areas!=null){areas.Clear();areas.AddRange(positions);}
+        return text;
+    }
     static async Task<string> ReadRegion(Bitmap source,string lang,List<Rectangle> areas,
         Rectangle? region,CancellationToken token){
         var rect=region??new Rectangle(Point.Empty,source.Size);
         string code=Languages.Normalize(lang);
         if(LocalOcr.Available && code!="en"&&code!="zh"){
+            if(code=="auto"&&rect.Width>=160&&rect.Height>=180&&rect.Width*(long)rect.Height>=75000){
+                try{
+                    string page=await ProbePage(source,rect,areas,token);
+                    if(page.Length>0)return page;
+                }catch(Exception){token.ThrowIfCancellationRequested();}
+            }
             string result="";
             try{
                 result=await LocalOcr.Read(source,rect,code,areas??new List<Rectangle>(),token);
@@ -82,7 +133,7 @@ static class Engine {
         }
         token.ThrowIfCancellationRequested();
         lang=code=="auto"?null:code=="zh"?"zh-Hans-CN":code=="en"?"en-US":code;
-        double scale=Math.Min(2,Math.Min(3400.0/Math.Max(rect.Width,rect.Height),Math.Sqrt(4800000.0/rect.Width/rect.Height)));
+        double scale=Math.Min(code=="zh"?1.85:2,Math.Min(3400.0/Math.Max(rect.Width,rect.Height),Math.Sqrt(4800000.0/rect.Width/rect.Height)));
         int w=Math.Max(1,(int)(rect.Width*scale)),h=Math.Max(1,(int)(rect.Height*scale));
         using(var sb=new SoftwareBitmap(BitmapPixelFormat.Bgra8,w,h,BitmapAlphaMode.Ignore)){
             DrawSelection(source,rect,sb);
@@ -94,13 +145,13 @@ static class Engine {
                     return await LocalOcr.Read(source,rect,code,areas??new List<Rectangle>(),token);
                 throw new InvalidOperationException("缺少 Windows 文字识别组件");
             }
-            var s=await Recognize(sb,rect.Size,primary,areas);
+            var s=await Recognize(sb,rect.Size,primary,areas,token);
             token.ThrowIfCancellationRequested();
             if(lang==null&&!Chinese(s)&&!primary.RecognizerLanguage.LanguageTag.StartsWith("en")){
                 var secondary=OcrEngine.TryCreateFromLanguage(new Language("en-US"));
                 if(secondary==null)return s;
                 var english=new List<Rectangle>();
-                string en=await Recognize(sb,rect.Size,secondary,english);
+                string en=await Recognize(sb,rect.Size,secondary,english,token);
                 if(en.Length>0){
                     if(areas!=null){areas.Clear();areas.AddRange(english);}
                     return en;
@@ -109,10 +160,17 @@ static class Engine {
             return s;
         }
     }
-    static async Task<string> Recognize(SoftwareBitmap sb,Size source,OcrEngine ocr,List<Rectangle> areas){
+    static async Task<string> Recognize(SoftwareBitmap sb,Size source,OcrEngine ocr,List<Rectangle> areas,CancellationToken token){
         int w=sb.PixelWidth,h=sb.PixelHeight;
+        token.ThrowIfCancellationRequested();
         var op=ocr.RecognizeAsync(sb);
-        while(op.Status==Windows.Foundation.AsyncStatus.Started)await Task.Delay(20);
+        // Keep the bitmap alive until Windows acknowledges the cancellation.
+        bool stopping=false;
+        while(op.Status==Windows.Foundation.AsyncStatus.Started){
+            if(token.IsCancellationRequested&&!stopping){stopping=true;op.Cancel();}
+            await Task.Delay(20);
+        }
+        token.ThrowIfCancellationRequested();
         var result=op.GetResults();
         var lines=result.Lines.Where(l=>l.Words.Count>0 && !String.IsNullOrWhiteSpace(l.Text)).ToList();
         if(areas!=null){
@@ -143,6 +201,7 @@ static class Engine {
     public static string SelectedName {get{return NeedChoice?"选择引擎":Names[Choice];}}
     public static bool Inline=true;
     static Engine(){
+        System.Net.ServicePointManager.DefaultConnectionLimit=3;
         System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
         try{
             var p=File.ReadAllLines(PrefFile);
@@ -201,20 +260,6 @@ static class Engine {
             }
         }
     }
-    static async Task<string[]> Batch(int id,string[] lines,TranslationRoute route,CancellationToken token){
-        token.ThrowIfCancellationRequested();
-        string joined=String.Join("\n",lines);
-        if(joined.Length<=580){
-            string reply=await Online(id,joined,route,token);
-            string[] parts=reply.Trim().Replace("\r","").Split('\n');
-            if(parts.Length==lines.Length&&parts.All(x=>!String.IsNullOrWhiteSpace(x)))return parts;
-            if(lines.Length==1 && !String.IsNullOrWhiteSpace(reply))return new[]{reply.Trim().Replace("\n"," ")};
-        }
-        if(lines.Length<2)throw new InvalidDataException();
-        int split=lines.Length/2;
-        var first=await Batch(id,lines.Take(split).ToArray(),route,token);
-        return first.Concat(await Batch(id,lines.Skip(split).ToArray(),route,token)).ToArray();
-    }
     static string[] Local(string[] lines,bool zh,CancellationToken token){
         var json=new JavaScriptSerializer();
         string dir=OfflineDir;
@@ -253,7 +298,9 @@ static class Engine {
             using(var limit=CancellationTokenSource.CreateLinkedTokenSource(token)){
                 limit.CancelAfter(6500);
                 try{
-                    var result=await Batch(i,lines,route,limit.Token);
+                    int provider=i;
+                    var result=await TextBatches.Run(lines,route,provider==0,
+                        (text,pair,ct)=>Online(provider,text,pair,ct),limit.Token);
                     if(!Unchanged(s,result)||route.Source==route.Target)return result;
                     if(i==1&&!route.OfflineAllowed(s))return result;
                     if(i==1&&!HasOffline)return result;

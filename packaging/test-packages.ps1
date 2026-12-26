@@ -33,7 +33,7 @@ function Assert-Registration([int]$models) {
     if(([Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run","SnapTranslate_7168",$null)) -ne $backup){throw 'Unexpected autostart change'}
     if(!(Test-Path -LiteralPath $uninstaller) -or !(Test-Path -LiteralPath $exe)){throw 'Missing application files'}
     if((Get-FileHash $exe).Hash -ne (Get-FileHash $expected).Hash){throw 'Application build differs'}
-    if($r.DisplayVersion -ne '1.2.0'){throw 'Wrong application version'}
+    if($r.DisplayVersion -ne '1.2.1'){throw 'Wrong application version'}
     foreach($file in $ocrFiles){
         if((Get-FileHash -LiteralPath "$target\ocr\$file").Hash -ne (Get-FileHash -LiteralPath "$root\ocr\$file").Hash){throw "OCR component differs: $file"}
     }

@@ -82,12 +82,15 @@ partial class Overlay {
         card.DrawToBitmap(image,card.ClientRectangle);
         image.Save("languages.png",System.Drawing.Imaging.ImageFormat.Png);
     }
+    var cachedLines=recognizedLines;
     ChooseLanguage(false,"en");
     await Finished();
+    if(cachedLines==null||cachedLines!=recognizedLines)throw new Exception("Target change repeated OCR");
     if(route.Target!="en"||Engine.Chinese(translated)||route.Source!="ja")throw new Exception("Target language switch");
     Engine.Choice=2;
     ChooseLanguage(true,"ja");
     for(int i=0;i<150&&!retry.Enabled;i++)await System.Threading.Tasks.Task.Delay(100);
+    if(cachedLines==recognizedLines)throw new Exception("Source change reused stale OCR");
     if(!retry.Enabled||!copySrc.Enabled||copyDst.Enabled||CanExport||!status.Text.Contains("离线仅支持"))throw new Exception("Offline UI");
     swapButton.PerformClick();
     if(Engine.Source!="en"||Engine.Target!="ja")throw new Exception("Language swap");
@@ -118,7 +121,12 @@ partial class Overlay {
  public async System.Threading.Tasks.Task CheckFixture(string path){
     Engine.Inline=true;Engine.Choice=2;
     using(var image=new Bitmap(path))
-    using(var g=Graphics.FromImage(screen))g.DrawImageUnscaled(image,0,0);
+    using(var g=Graphics.FromImage(screen)){
+        // A fixture can have a different DPI from the display. Keep its
+        // original pixel coordinates, just like a real screen capture.
+        var pixels=new Rectangle(Point.Empty,image.Size);
+        g.DrawImage(image,pixels,pixels,GraphicsUnit.Pixel);
+    }
     Drag(290,19,667,98);
     if(CanExport||copyPicture.Enabled)throw new Exception("premature export");
     await Finished();
