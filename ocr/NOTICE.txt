@@ -1,0 +1,19 @@
+SnapTranslate multilingual OCR components
+
+Tesseract OCR, Apache License 2.0 (see LICENSE.txt)
+https://github.com/tesseract-ocr/tesseract
+Tesseract and Leptonica x64 binaries distributed with Tesseract 5.2.0
+https://www.nuget.org/packages/Tesseract/5.2.0
+Leptonica is distributed under the license in Leptonica-license.txt.
+https://github.com/DanBloomberg/leptonica
+
+Recognition data from tessdata_fast (Apache License 2.0)
+https://github.com/tesseract-ocr/tessdata_fast
+chi_sim, jpn, kor, rus, tha, vie and script/Latin.
+The optional word dictionary components in Latin and rus have been
+removed by the SnapTranslate build to reduce download and disk usage.
+
+latin.tsv contains a subset of the Latin-script language profiles
+from franc 6.2.0, converted to TSV with two-letter language tags.
+https://github.com/wooorm/franc
+See franc-license.txt for MIT copyright and license terms.

@@ -1,0 +1,42 @@
+﻿; Both editions use the same local recognizer. Keep the file list explicit
+; so adding a user dictionary never bundles it or removes it on uninstall.
+!macro InstallOcr
+    SetOutPath "$INSTDIR\ocr"
+    File "..\ocr\ReadScreen.exe"
+    File "..\ocr\tesseract50.dll"
+    File "..\ocr\leptonica-1.82.0.dll"
+    File "..\ocr\latin.tsv"
+    File "..\ocr\NOTICE.txt"
+    File "..\ocr\LICENSE.txt"
+    File "..\ocr\Leptonica-license.txt"
+    File "..\ocr\franc-license.txt"
+    SetOutPath "$INSTDIR\ocr\data"
+    File "..\ocr\data\chi_sim.traineddata"
+    File "..\ocr\data\jpn.traineddata"
+    File "..\ocr\data\kor.traineddata"
+    File "..\ocr\data\Latin.traineddata"
+    File "..\ocr\data\rus.traineddata"
+    File "..\ocr\data\tha.traineddata"
+    File "..\ocr\data\vie.traineddata"
+    SetOutPath "$INSTDIR"
+!macroend
+
+!macro RemoveOcr
+    Delete "$INSTDIR\ocr\ReadScreen.exe"
+    Delete "$INSTDIR\ocr\tesseract50.dll"
+    Delete "$INSTDIR\ocr\leptonica-1.82.0.dll"
+    Delete "$INSTDIR\ocr\latin.tsv"
+    Delete "$INSTDIR\ocr\NOTICE.txt"
+    Delete "$INSTDIR\ocr\LICENSE.txt"
+    Delete "$INSTDIR\ocr\Leptonica-license.txt"
+    Delete "$INSTDIR\ocr\franc-license.txt"
+    Delete "$INSTDIR\ocr\data\chi_sim.traineddata"
+    Delete "$INSTDIR\ocr\data\jpn.traineddata"
+    Delete "$INSTDIR\ocr\data\kor.traineddata"
+    Delete "$INSTDIR\ocr\data\Latin.traineddata"
+    Delete "$INSTDIR\ocr\data\rus.traineddata"
+    Delete "$INSTDIR\ocr\data\tha.traineddata"
+    Delete "$INSTDIR\ocr\data\vie.traineddata"
+    RMDir "$INSTDIR\ocr\data"
+    RMDir "$INSTDIR\ocr"
+!macroend

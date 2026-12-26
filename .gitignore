@@ -1,0 +1,37 @@
+# Local preferences, personal screenshots and test output
+preferences.txt
+shortcut.txt
+testshortcut.txt
+*.log
+*.jpg
+*.jpeg
+*.webp
+*.png
+!/docs/languages.png
+*.bak
+*.tmp
+.env*
+*.user
+.vs/
+bin/
+obj/
+/downloads/
+/tmp/
+/output/
+
+# Generated executables, setup tools and restored model files
+*.exe
+*.dll
+*.pdb
+*.pyd
+*.zip
+*.traineddata
+__pycache__/
+/offline/en/
+/offline/zh/
+/offline/python/
+/ocr/data/
+/packaging/nsis-*/
+/packaging/verify-*.nsi
+/packaging/legacy-*.nsi
+/packaging/* */

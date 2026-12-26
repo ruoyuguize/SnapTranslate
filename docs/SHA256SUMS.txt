@@ -1,0 +1,2 @@
+f906c58e8de2ca0985dc2cc944387d89e425c80113310fe22459620656160953  SnapTranslate-Setup.exe
+d1ee196e3b96b60ed75f20e7506bbe30dbabaa24f2bf8acd70eb0542b24b9911  SnapTranslate-Setup-Lite.exe
